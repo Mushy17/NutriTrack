@@ -1,24 +1,95 @@
 import { useState } from "react";
 import styles from "./EntryForm.module.css";
 
-const CATEGORIES = {
+const FALLBACK_CATEGORIES = {
     Meal: ["Breakfast", "Lunch", "Dinner", "Snack"],
-    Activity: ["Cardio", "Strength", "Cycling", "Walking"]
+    Activity: ["Cardio", "Strength", "Flexibility", "Other"]
 };
 
-export default function EntryForm({ onAdd }) {
-    const [name, setName] = useState("");
-    const [type, setType] = useState("Meal");
-    const [category, setCategory] = useState("Breakfast");
-    const [calories, setCalories] = useState("");
+function getLocalDate() {
+    const now = new Date();
+
+    return [
+        now.getFullYear(),
+        String(now.getMonth() + 1).padStart(2, "0"),
+        String(now.getDate()).padStart(2, "0")
+    ].join("-");
+}
+
+function categoryValue(category) {
+    return category.id != null
+        ? `id:${category.id}`
+        : `name:${category.name}`;
+}
+
+export default function EntryForm({
+                                      categories = [],
+                                      initial = null,
+                                      onSubmit,
+                                      onAdd,
+                                      submitLabel = "+ Add Entry",
+                                      resetAfterSave = true,
+                                      showStatus = false
+                                  }) {
+    const [name, setName] = useState(initial?.name ?? "");
+    const [type, setType] = useState(initial?.type ?? "Meal");
+    const [calories, setCalories] = useState(
+        initial?.calories != null ? String(initial.calories) : ""
+    );
+    const [completed, setCompleted] = useState(
+        initial?.completed ?? false
+    );
+    const [categoryChoice, setCategoryChoice] = useState(() => {
+        if (initial?.category_id != null) {
+            return `id:${initial.category_id}`;
+        }
+
+        if (initial?.category) {
+            return `name:${initial.category}`;
+        }
+
+        return initial ? "none" : "";
+    });
     const [error, setError] = useState("");
     const [saving, setSaving] = useState(false);
+
+    const availableCategories = categories.length > 0
+        ? categories
+        : Object.entries(FALLBACK_CATEGORIES).flatMap(
+            ([categoryType, names]) =>
+                names.map((categoryName) => ({
+                    name: categoryName,
+                    type: categoryType
+                }))
+        );
+
+    const typeCategories = availableCategories.filter(
+        (category) => category.type === type
+    );
+
+    const selectedCategory = typeCategories.find((category) => {
+        return categoryValue(category) === categoryChoice ||
+            `name:${category.name}` === categoryChoice;
+    }) ?? typeCategories[0];
+
+    const selectedValue = categoryChoice === "none"
+        ? "none"
+        : selectedCategory
+            ? categoryValue(selectedCategory)
+            : "none";
 
     function handleTypeChange(event) {
         const nextType = event.target.value;
 
         setType(nextType);
-        setCategory(CATEGORIES[nextType][0]);
+
+        const nextCategory = availableCategories.find(
+            (category) => category.type === nextType
+        );
+
+        setCategoryChoice(
+            nextCategory ? categoryValue(nextCategory) : "none"
+        );
     }
 
     function validate() {
@@ -59,29 +130,39 @@ export default function EntryForm({ onAdd }) {
         setError("");
         setSaving(true);
 
-        const now = new Date();
-
-        const newEntry = {
+        const entryData = {
             name: name.trim(),
-            completed: false,
+            completed,
             type,
-            category,
             user: "demo-user",
             calories: Number(calories),
-            date: [
-                now.getFullYear(),
-                String(now.getMonth() + 1).padStart(2, "0"),
-                String(now.getDate()).padStart(2, "0")
-            ].join("-")
+            date: initial?.date ?? getLocalDate()
         };
 
-        try {
-            await onAdd(newEntry);
+        if (selectedValue === "none") {
+            entryData.category_id = null;
+        } else if (selectedCategory?.id != null) {
+            entryData.category_id = Number(selectedCategory.id);
+        } else {
+            entryData.category = selectedCategory.name;
+        }
 
-            setName("");
-            setType("Meal");
-            setCategory("Breakfast");
-            setCalories("");
+        try {
+            const saveEntry = onSubmit ?? onAdd;
+
+            if (!saveEntry) {
+                throw new Error("Save function is missing.");
+            }
+
+            await saveEntry(entryData);
+
+            if (resetAfterSave) {
+                setName("");
+                setType("Meal");
+                setCategoryChoice("");
+                setCalories("");
+                setCompleted(false);
+            }
         } catch (err) {
             setError(err.message || "Could not save entry.");
         } finally {
@@ -91,10 +172,12 @@ export default function EntryForm({ onAdd }) {
 
     return (
         <section className={`panel ${styles.formPanel}`}>
-            <h2>Add New Entry</h2>
+            <h2>{initial ? "Edit Entry" : "Add New Entry"}</h2>
 
             <p className={styles.description}>
-                Track a meal or physical activity.
+                {initial
+                    ? "Update your meal or physical activity."
+                    : "Track a meal or physical activity."}
             </p>
 
             <form
@@ -131,13 +214,20 @@ export default function EntryForm({ onAdd }) {
                 <label>
                     Category
                     <select
-                        value={category}
-                        onChange={(event) => setCategory(event.target.value)}
-                        data-testid="form-category"
+                        value={selectedValue}
+                        onChange={(event) =>
+                            setCategoryChoice(event.target.value)
+                        }
+                        data-testid="form-category_id"
                     >
-                        {CATEGORIES[type].map((item) => (
-                            <option key={item} value={item}>
-                                {item}
+                        <option value="none">No Category</option>
+
+                        {typeCategories.map((category) => (
+                            <option
+                                key={categoryValue(category)}
+                                value={categoryValue(category)}
+                            >
+                                {category.name}
                             </option>
                         ))}
                     </select>
@@ -150,7 +240,9 @@ export default function EntryForm({ onAdd }) {
                         min="1"
                         step="1"
                         value={calories}
-                        onChange={(event) => setCalories(event.target.value)}
+                        onChange={(event) =>
+                            setCalories(event.target.value)
+                        }
                         aria-invalid={
                             Boolean(error) &&
                             (
@@ -162,6 +254,20 @@ export default function EntryForm({ onAdd }) {
                         data-testid="form-calories"
                     />
                 </label>
+
+                {showStatus && (
+                    <label className={styles.statusRow}>
+                        <input
+                            type="checkbox"
+                            checked={completed}
+                            onChange={(event) =>
+                                setCompleted(event.target.checked)
+                            }
+                            data-testid="form-completed"
+                        />
+                        Completed
+                    </label>
+                )}
 
                 {error && (
                     <p
@@ -179,7 +285,7 @@ export default function EntryForm({ onAdd }) {
                     disabled={saving}
                     data-testid="form-submit"
                 >
-                    {saving ? "Saving..." : "+ Add Entry"}
+                    {saving ? "Saving..." : submitLabel}
                 </button>
             </form>
         </section>

@@ -50,3 +50,7 @@ export function deleteEntry(id) {
 export function fetchEntry(id) {
     return request(`/entries/${id}`);
 }
+
+export function fetchCategories() {
+    return request("/categories");
+}

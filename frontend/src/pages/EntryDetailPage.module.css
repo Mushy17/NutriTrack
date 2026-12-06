@@ -58,3 +58,58 @@
         margin-bottom: 12px;
     }
 }
+
+.actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 24px;
+}
+
+.editButton,
+.deleteButton,
+.cancelButton {
+    padding: 11px 20px;
+    border-radius: 10px;
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+    transition: opacity 0.2s ease;
+}
+
+.editButton {
+    background: #65c99a;
+    color: #17251e;
+    border: 1px solid #65c99a;
+}
+
+.deleteButton {
+    background: transparent;
+    color: #dc5555;
+    border: 1px solid #dc5555;
+}
+
+.cancelButton {
+    margin-top: 16px;
+    background: transparent;
+    color: var(--text);
+    border: 1px solid var(--border);
+}
+
+.editButton:hover,
+.deleteButton:hover,
+.cancelButton:hover {
+    opacity: 0.8;
+}
+
+.editButton:focus-visible,
+.deleteButton:focus-visible,
+.cancelButton:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 3px;
+}
+
+.deleteButton:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}

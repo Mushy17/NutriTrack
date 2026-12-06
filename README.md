@@ -541,6 +541,221 @@ Data is temporarily stored in server memory. Database persistence will be implem
 **Stage 9 implementation commit:** `42b4f5cc711eae6b5f583292efe25aadf6ed5a0b`
 
 
+## Stage 10: MariaDB Persistence and Full CRUD
+
+Stage 10 introduces persistent data storage using MariaDB 11.4 and Docker Compose, replacing the in-memory storage implemented in Stage 9.
+
+NutriTrack now uses a three-layer architecture:
+- **Frontend:** React and Vite.
+- **Backend:** Node.js and Express 5.
+- **Database:** MariaDB 11.4 running in Docker.
+
+All CRUD operations are performed through the Express REST API using parameterized SQL queries.
+
+### Database Structure
+
+The database schema is defined in `database/schema.sql` and contains three related tables:
+
+- **users:** Stores user information, including ID, name, email and password hash.
+- **categories:** Stores available categories, associated with either Meal or Activity.
+- **entries:** Stores nutrition and physical activity records.
+
+The `entries` table includes:
+- `id` - Primary key, auto-incremented.
+- `user_id` - Foreign key referencing users.
+- `category_id` - Nullable foreign key referencing categories.
+- `name` - Required entry name.
+- `completed` - Boolean completion status.
+- `type` - Meal or Activity.
+- `calories` - Positive integer.
+- `date` - Entry date.
+- `created_at` - Creation timestamp.
+
+Foreign keys maintain relational integrity. Deleting a user cascades to their entries, while deleting a category sets the corresponding category reference to NULL.
+
+The schema initializes one demo user, eight categories and three sample entries.
+
+### Docker and Data Persistence
+
+MariaDB runs in a Docker container configured through `docker-compose.yml`.
+
+A named Docker volume stores the database files, allowing data to persist after container restarts and recreation.
+
+The project includes:
+- `docker-compose.yml` - MariaDB service configuration.
+- `database/schema.sql` - Tables, relationships and sample data.
+- `.env.example` - Example Docker environment variables.
+- `backend/.env.example` - Example backend environment variables.
+- `.gitignore` - Excludes private `.env` files.
+
+Environment variables are used to configure database credentials and connection settings.
+
+### Database Connection
+
+The Express backend connects to MariaDB using `mysql2/promise` and a connection pool defined in `backend/src/db.js`.
+
+The backend loads environment variables through `dotenv`.
+
+Before starting the HTTP server, the application checks database connectivity by executing `SELECT 1`.
+
+If the connection fails, the backend reports an error instead of starting without database access.
+
+### REST API
+
+The following endpoints are available:
+
+| Method | Endpoint | Description |
+|---|---|---|
+| GET | `/health` | Check API availability |
+| GET | `/entries` | Retrieve all entries |
+| GET | `/entries/:id` | Retrieve an entry by ID |
+| POST | `/entries` | Create an entry |
+| PATCH | `/entries/:id` | Update an entry |
+| DELETE | `/entries/:id` | Delete an entry |
+| GET | `/categories` | Retrieve all available categories |
+
+The backend uses parameterized SQL queries to prevent SQL injection.
+
+SQL JOIN operations retrieve category names together with entry information.
+
+Server-side validation checks required fields, valid values and entry IDs.
+
+The API returns appropriate HTTP status codes, including 200, 201, 204, 400, 404 and 500.
+
+During Stage 10, entries are associated with the demo user (ID 1). User authentication will be implemented in a later stage.
+
+### Frontend Integration
+
+The React frontend communicates with the Express API through `frontend/src/api.js`.
+
+The dashboard retrieves entries and categories from MariaDB using asynchronous HTTP requests.
+
+The `EntryForm` component supports both creating and editing entries.
+
+Implemented functionality includes:
+- Adding new meals and physical activities.
+- Selecting categories retrieved from MariaDB.
+- Editing entry names, types, categories and calories.
+- Updating the completion status.
+- Deleting entries permanently.
+- Viewing entry details through React Router.
+- Updating dashboard statistics after changes.
+- Preserving the weekly NutriTrack Insights analytics.
+- Maintaining responsive styling and light/dark themes.
+
+The entry detail page includes Edit Entry and Delete Entry buttons.
+
+The required `data-testid` attributes are preserved, including `detail-edit` and `detail-delete`.
+
+The `tw.json` configuration includes the categories resource and a sample category ID.
+
+### How to Run
+
+Requirements:
+- Node.js and npm.
+- Docker Desktop with Docker Compose.
+
+**1. Configure environment variables**
+
+Create `.env` in the project root using `.env.example`.
+
+Create `backend/.env` using `backend/.env.example`.
+
+Ensure the MariaDB credentials match in both files.
+
+**2. Start MariaDB**
+
+From the project root:
+
+```bash
+docker compose up -d
+docker compose ps
+```
+
+Wait until the database container reports a healthy status.
+
+**3. Start the Express backend**
+
+In a separate terminal:
+
+```bash
+cd backend
+npm install
+npm run dev
+```
+
+Backend API: http://localhost:3001
+
+Health check: http://localhost:3001/health
+
+Categories: http://localhost:3001/categories
+
+**4. Start the React frontend**
+
+In another terminal:
+
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+Frontend: http://localhost:5173
+
+**5. Validate the frontend**
+
+From `frontend/`:
+
+```bash
+npm run lint
+npm run build
+```
+
+### Persistence
+
+Database records are stored in the Docker named volume.
+
+To restart the database containers without deleting stored data:
+
+```bash
+docker compose down
+docker compose up -d
+```
+
+**Important:** Do not use `docker compose down -v` unless you intentionally want to delete the database volume and its stored data.
+
+### Testing and Validation
+
+The following tests were completed successfully:
+
+- MariaDB container starts and becomes healthy.
+- All three database tables are created successfully.
+- Demo user, categories and sample entries are initialized.
+- Express connects to MariaDB successfully.
+- GET `/entries` retrieves stored records.
+- GET `/categories` retrieves database categories.
+- POST creates an entry and returns the generated ID.
+- PATCH modifies an existing entry.
+- DELETE removes an entry permanently.
+- Deleted entries return HTTP 404.
+- Invalid entry IDs return HTTP 404.
+- Invalid calorie values return HTTP 400.
+- SQL injection input is stored as ordinary text without executing SQL commands.
+- Data persists after restarting the Express backend.
+- Data persists after stopping and restarting the Docker container.
+- React supports adding, editing and deleting entries.
+- Dashboard statistics and weekly analytics remain functional.
+- `npm run lint` completes successfully.
+- `npm run build` completes successfully.
+
+### AI Usage
+
+ChatGPT was used to assist with database architecture, Docker Compose configuration, MariaDB schema design, Express integration, parameterized SQL queries, React CRUD functionality and testing.
+
+Implementation decisions, testing procedures and troubleshooting are documented in `ai-log/etapa-10.md`.
+
+### Stage 10 Checklist
+
 
 
 

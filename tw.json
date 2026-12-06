@@ -4,7 +4,8 @@
   "done": "completed",
   "sample": {
     "type": "Meal",
-    "category": "Breakfast",
+    "category_id": 1,
     "calories": 420
-  }
+  },
+  "categories": "categories"
 }

@@ -14,9 +14,11 @@ import EntryList from "../Components/EntryList.jsx";
 import {
     createEntry,
     deleteEntry,
+    fetchCategories,
     fetchEntries,
     updateEntry
 } from "../api.js";
+
 import styles from "./DashboardPage.module.css";
 
 function getInitialTheme() {
@@ -35,6 +37,7 @@ function formatLocalDate(date) {
 
 export default function DashboardPage() {
     const [entries, setEntries] = useState([]);
+    const [categories, setCategories] = useState([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
 
@@ -46,11 +49,16 @@ export default function DashboardPage() {
 
         async function loadEntries() {
             try {
-                const data = await fetchEntries();
+                const [entriesData, categoriesData] = await Promise.all([
+                    fetchEntries(),
+                    fetchCategories()
+                ]);
 
                 if (!ignore) {
-                    setEntries(data);
+                    setEntries(entriesData);
+                    setCategories(categoriesData);
                 }
+
             } catch (err) {
                 if (!ignore) {
                     setError(err.message);
@@ -437,7 +445,10 @@ export default function DashboardPage() {
                 </div>
             </section>
 
-            <EntryForm onAdd={handleAddEntry} />
+            <EntryForm
+                categories={categories}
+                onSubmit={handleAddEntry}
+            />
 
             <section
                 className={`panel ${styles["entries-panel"]}`}
@@ -474,9 +485,8 @@ export default function DashboardPage() {
                         role="alert"
                         data-testid="error"
                     >
-                        Request failed: {error}. Please check
-                        that the API is running using{" "}
-                        <code>npm run api</code>.
+                        Request failed: {error}. Please check that
+                        the Express backend and MariaDB are running.
                     </p>
                 )}
 

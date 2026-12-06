@@ -39,13 +39,20 @@ export function validateEntry(body, { partial = false } = {}) {
         }
     }
 
-    if (!partial || body.category !== undefined) {
-        if (typeof body.category !== "string" || body.category.trim() === "") {
+    if (
+        (!partial && body.category_id === undefined) ||
+        body.category !== undefined
+    ) {
+        if (
+            typeof body.category !== "string" ||
+            body.category.trim() === ""
+        ) {
             errors.push("Category is required.");
         } else {
             data.category = body.category.trim();
         }
     }
+
 
     if (!partial || body.calories !== undefined) {
         if (
@@ -88,6 +95,21 @@ export function validateEntry(body, { partial = false } = {}) {
     } else if (!partial) {
         data.date = new Date().toISOString().slice(0, 10);
     }
+
+
+    if (!partial || body.category_id !== undefined) {
+        const categoryId = body.category_id ?? null;
+
+        if (
+            categoryId !== null &&
+            (!Number.isInteger(categoryId) || categoryId <= 0)
+        ) {
+            errors.push("Category ID must be a positive integer or null.");
+        } else {
+            data.category_id = categoryId;
+        }
+    }
+
 
     return { errors, data };
 }
