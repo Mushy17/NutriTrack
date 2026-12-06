@@ -756,6 +756,21 @@ Implementation decisions, testing procedures and troubleshooting are documented 
 
 ### Stage 10 Checklist
 
+| ID | Requirement | Evidence (exact code lines) | How to check |
+|---|---|---|---|
+| S10-R1 | MariaDB 11.4 runs through Docker Compose with persistent storage and a health check. | [Docker Compose configuration](https://github.com/Mushy17/NutriTrack/blob/ecf3d1711926892a4dce51e39be3056ba1b772aa/docker-compose.yml#L1-L23) | Run `docker compose up -d` and `docker compose ps`. Verify the container becomes healthy and uses the named volume. |
+| S10-R2 | The database contains users, categories and entries tables with primary keys, foreign keys and sample data. | [Database tables and relationships](https://github.com/Mushy17/NutriTrack/blob/ecf3d1711926892a4dce51e39be3056ba1b772aa/database/schema.sql#L9-L43), [Seed data](https://github.com/Mushy17/NutriTrack/blob/ecf3d1711926892a4dce51e39be3056ba1b772aa/database/schema.sql#L45-L87) | Inspect the database tables and verify the demo user, eight categories and three initial entries. |
+| S10-R3 | Express connects to MariaDB using mysql2/promise, a connection pool and environment variables. | [Connection pool](https://github.com/Mushy17/NutriTrack/blob/ecf3d1711926892a4dce51e39be3056ba1b772aa/backend/src/db.js#L1-L12), [Connection verification](https://github.com/Mushy17/NutriTrack/blob/ecf3d1711926892a4dce51e39be3056ba1b772aa/backend/src/server.js#L1-L17) | Start the backend and verify the Connected to MariaDB message before the HTTP server starts. |
+| S10-R4 | All five REST operations use MariaDB and parameterized SQL queries instead of in-memory storage. | [GET operations](https://github.com/Mushy17/NutriTrack/blob/ecf3d1711926892a4dce51e39be3056ba1b772aa/backend/src/routes/entries.js#L82-L98), [POST](https://github.com/Mushy17/NutriTrack/blob/ecf3d1711926892a4dce51e39be3056ba1b772aa/backend/src/routes/entries.js#L100-L131), [PATCH](https://github.com/Mushy17/NutriTrack/blob/ecf3d1711926892a4dce51e39be3056ba1b772aa/backend/src/routes/entries.js#L133-L186), [DELETE](https://github.com/Mushy17/NutriTrack/blob/ecf3d1711926892a4dce51e39be3056ba1b772aa/backend/src/routes/entries.js#L187-L198) | Test GET, POST, PATCH and DELETE using PowerShell. Restart Express and Docker Compose to verify persistence. |
+| S10-R5 | Categories are retrieved from MariaDB through GET /categories, and entry queries include category names through LEFT JOIN. | [LEFT JOIN](https://github.com/Mushy17/NutriTrack/blob/ecf3d1711926892a4dce51e39be3056ba1b772aa/backend/src/routes/entries.js#L7-L22), [Categories route](https://github.com/Mushy17/NutriTrack/blob/ecf3d1711926892a4dce51e39be3056ba1b772aa/backend/src/routes/categories.js#L1-L14), [Router registration](https://github.com/Mushy17/NutriTrack/blob/ecf3d1711926892a4dce51e39be3056ba1b772aa/backend/src/app.js#L18-L19) | Open /categories and /entries. Verify category records and names are returned. |
+| S10-R6 | React loads database categories and supports creating and editing entries using a reusable controlled form. | [API categories request](https://github.com/Mushy17/NutriTrack/blob/ecf3d1711926892a4dce51e39be3056ba1b772aa/frontend/src/api.js#L52-L54), [Dashboard loading](https://github.com/Mushy17/NutriTrack/blob/ecf3d1711926892a4dce51e39be3056ba1b772aa/frontend/src/pages/DashboardPage.jsx#L45-L74), [Reusable form](https://github.com/Mushy17/NutriTrack/blob/ecf3d1711926892a4dce51e39be3056ba1b772aa/frontend/src/Components/EntryForm.jsx#L23-L87) | Open the Dashboard, select database categories and create an entry. Edit an existing entry and verify the changes. |
+| S10-R7 | The detail page supports Edit and Delete actions, preserves required test attributes and handles API errors. | [Edit and delete handlers](https://github.com/Mushy17/NutriTrack/blob/ecf3d1711926892a4dce51e39be3056ba1b772aa/frontend/src/pages/EntryDetailPage.jsx#L57-L77), [Edit form](https://github.com/Mushy17/NutriTrack/blob/ecf3d1711926892a4dce51e39be3056ba1b772aa/frontend/src/pages/EntryDetailPage.jsx#L107-L125), [Detail action buttons](https://github.com/Mushy17/NutriTrack/blob/ecf3d1711926892a4dce51e39be3056ba1b772aa/frontend/src/pages/EntryDetailPage.jsx#L164-L190), [Evaluation configuration](https://github.com/Mushy17/NutriTrack/blob/ecf3d1711926892a4dce51e39be3056ba1b772aa/tw.json#L1-L11) | Open an entry detail page, edit its values and delete a test entry. Verify the detail-edit and detail-delete attributes. |
+| S10-R8 | The README documents Stage 10, and the AI usage log describes implementation, testing and challenges. | [README Stage 10](https://github.com/Mushy17/NutriTrack/blob/ecf3d1711926892a4dce51e39be3056ba1b772aa/README.md#L507-L703), [AI usage log](https://github.com/Mushy17/NutriTrack/blob/ecf3d1711926892a4dce51e39be3056ba1b772aa/ai-log/etapa-10.md#L1-L137) | Review the setup instructions, database architecture, REST endpoints, testing results and AI usage documentation. |
+| S10-R9 | The Stage 10 implementation is published on GitHub in a dedicated commit. | [Stage 10 implementation commit](https://github.com/Mushy17/NutriTrack/commit/ecf3d1711926892a4dce51e39be3056ba1b772aa) | Open the commit and verify the database, backend, frontend and documentation changes. |
+
+**Stage 10 implementation commit:** `ecf3d1711926892a4dce51e39be3056ba1b772aa`
+
+**Validation status:** All Stage 10 CRUD and persistence tests completed successfully.
 
 
 
@@ -770,6 +785,6 @@ Implementation decisions, testing procedures and troubleshooting are documented 
 - [x] Stage 7: Form and validation with persistent CRUD operations
 - [x] Stage 8: Routing and detail page
 - [x] Stage 9: Own backend with Express
-- [ ] Stage 10: MariaDB and full CRUD
+- [x] Stage 10: MariaDB and full CRUD
 
 
