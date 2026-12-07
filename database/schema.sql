@@ -45,12 +45,9 @@ CREATE TABLE entries (
    INDEX idx_entries_user (user_id)
 );
 
-INSERT INTO users (id, name, email, password_hash) VALUES (
-           1,
-           'Demo User',
-           'demo@nutritrack.local',
-           'not-set-until-stage-11'
-       );
+INSERT INTO users (id, name, email, password_hash) VALUES
+   (1, 'Ana Demo', 'ana@nutritrack.local', '$2b$10$DbUSOVQvJh5Rtsrtc8Vf0unuIfO8znfs/wjTQ54wN8iFz4XT6W/ES'),
+   (2, 'Bogdan Demo', 'bogdan@nutritrack.local', '$2b$10$DbUSOVQvJh5Rtsrtc8Vf0unuIfO8znfs/wjTQ54wN8iFz4XT6W/ES');
 
 INSERT INTO categories (name, type) VALUES
         ('Breakfast', 'Meal'),
@@ -90,3 +87,15 @@ INSERT INTO entries (user_id, category_id, name, completed, type, calories, date
           560,
           CURDATE()
       );
+
+INSERT INTO entries (
+    user_id,
+    category_id,
+    name,
+    completed,
+    type,
+    calories,
+    date
+) VALUES
+      (2, 5, 'Evening Run', FALSE, 'Activity', 380, CURDATE()),
+      (2, 3, 'Chicken Dinner', TRUE, 'Meal', 650, CURDATE());

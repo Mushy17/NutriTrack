@@ -772,6 +772,226 @@ Implementation decisions, testing procedures and troubleshooting are documented 
 
 **Validation status:** All Stage 10 CRUD and persistence tests completed successfully.
 
+## Stage 11: Authentication with JWT
+
+Stage 11 introduces user authentication and authorization using JSON Web Tokens (JWT).
+
+NutriTrack now supports user registration, login, logout, protected routes, and separate data for each authenticated user.
+
+Passwords are securely hashed using bcryptjs and are never stored or returned as plain text.
+
+### Backend Authentication
+
+The Express backend implements three authentication endpoints:
+
+| Method | Endpoint | Description |
+|---|---|---|
+| POST | `/auth/register` | Register a new user |
+| POST | `/auth/login` | Authenticate and generate a JWT |
+| GET | `/auth/me` | Retrieve the currently authenticated user |
+
+Registration accepts `nume`, `email`, and `parola`, as required by the Stage 11 specification.
+
+Passwords are hashed using bcrypt with a cost factor of 10.
+
+After successful registration or login, the backend generates a JWT containing the user's ID and email.
+
+The JWT is signed using `JWT_SECRET` and expires after the configured duration, which is 2 hours by default.
+
+The password hash is never included in API responses.
+
+Authentication errors return appropriate HTTP status codes:
+- 400 for invalid registration data.
+- 401 for incorrect login credentials or invalid tokens.
+- 409 for duplicate email addresses.
+
+Incorrect passwords and nonexistent email addresses return the same error message.
+
+### Authentication Middleware
+
+The backend uses `backend/src/middleware/auth.js` to protect the `/entries` routes.
+
+Every protected request must include the following HTTP header:
+
+`Authorization: Bearer <token>`
+
+The middleware verifies the token signature and expiration.
+
+If the token is missing, invalid, or expired, the server returns HTTP 401.
+
+The backend refuses to start if `JWT_SECRET` is missing or shorter than 32 characters.
+
+### User Data Ownership
+
+Each NutriTrack entry belongs to the authenticated user who created it.
+
+The backend obtains the user ID exclusively from the verified JWT through `req.user.id`.
+
+The previous `DEMO_USER_ID` constant from Stage 10 has been removed.
+
+All entry operations are restricted to the authenticated user:
+
+- GET `/entries` returns only the current user's entries.
+- GET `/entries/:id` returns an entry only if it belongs to the current user.
+- POST `/entries` assigns the authenticated user's ID.
+- PATCH `/entries/:id` updates only the current user's entries.
+- DELETE `/entries/:id` deletes only the current user's entries.
+
+A user attempting to read, modify, or delete another user's entry receives HTTP 404.
+
+The user ID supplied by the client is never trusted for determining ownership.
+
+### Frontend Authentication
+
+The React frontend uses an authentication context and protected routes.
+
+New files include:
+
+- `frontend/src/auth/AuthContext.jsx`
+- `frontend/src/auth/authContext.js`
+- `frontend/src/auth/useAuth.js`
+- `frontend/src/auth/ProtectedRoute.jsx`
+- `frontend/src/pages/LoginPage.jsx`
+- `frontend/src/pages/RegisterPage.jsx`
+- `frontend/src/pages/AuthForm.module.css`
+
+The API service stores the JWT in localStorage and automatically includes it in authenticated requests.
+
+The authentication context manages the current user, login, registration, and logout.
+
+When the application starts with a saved token, `/auth/me` verifies the session.
+
+The protected routes redirect unauthenticated visitors to `/login` while preserving the originally requested destination.
+
+The following routes require authentication:
+
+- `/` – Dashboard.
+- `/entries/:id` – Entry details.
+
+The following routes remain public:
+
+- `/login`
+- `/register`
+- `/about`
+- `/how-to-use`
+
+The application header displays the authenticated user's name and a Logout button.
+
+The existing dashboard, weekly analytics, CRUD operations, responsive design, and light/dark theme remain available.
+
+### Demo Accounts
+
+Two demo accounts are configured for testing user data isolation.
+
+| Name | Email | Password | Initial Entries |
+|---|---|---|---|
+| Ana Demo | ana@nutritrack.local | parola123 | 3 |
+| Bogdan Demo | bogdan@nutritrack.local | parola123 | 2 |
+
+Ana has three nutrition and activity entries.
+
+Bogdan has two separate entries.
+
+A newly registered user starts with an empty entries list and can create their own records.
+
+### Environment Configuration
+
+The backend requires the following JWT environment variables:
+
+`JWT_SECRET` – A randomly generated secret with at least 32 characters.
+
+`JWT_EXPIRES_IN` – Token expiration duration, set to `2h`.
+
+The real JWT secret is stored in `backend/.env`, which is excluded from Git.
+
+The `backend/.env.example` file contains a placeholder value for local configuration.
+
+A new secret can be generated from the backend directory using:
+
+```bash
+node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"
+```
+
+### How to Run
+
+Start MariaDB from the project root:
+
+```bash
+docker compose up -d
+```
+
+Start the Express backend:
+
+```bash
+cd backend
+npm install
+npm run dev
+```
+
+Start the React frontend in another terminal:
+
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+Open the application at:
+
+http://localhost:5173
+
+Unauthenticated visitors accessing the Dashboard are redirected to the Login page.
+
+### Testing and Validation
+
+The following tests were completed successfully:
+
+- Register creates a new user with a bcrypt password hash.
+- Login returns a valid JWT and public user information.
+- Incorrect passwords return HTTP 401.
+- Nonexistent email addresses return the same login error.
+- Duplicate email addresses return HTTP 409.
+- GET `/auth/me` identifies the authenticated user.
+- GET `/entries` without a token returns HTTP 401.
+- Ana sees only her three entries.
+- Bogdan sees only his two entries.
+- Accessing another user's entry through GET returns HTTP 404.
+- Modifying another user's entry through PATCH returns HTTP 404.
+- Deleting another user's entry through DELETE returns HTTP 404.
+- Login and Logout work through the React interface.
+- Refreshing the browser preserves a valid authenticated session.
+- Accessing a protected route without authentication redirects to Login.
+- Register automatically authenticates the newly created user.
+- A new user starts with an empty Dashboard.
+- Entries created by one user are not visible to other users.
+- Existing CRUD functionality remains operational.
+- `npm run lint` completes successfully.
+- `npm run build` completes successfully.
+- Backend JavaScript syntax checks complete successfully.
+
+### Security Considerations
+
+Authentication and data ownership are enforced on the backend, not only in React.
+
+SQL queries use the authenticated user ID obtained from the verified JWT.
+
+Passwords are stored as bcrypt hashes and never returned to the frontend.
+
+JWT signing uses a secret excluded from version control.
+
+For this educational project, JWTs are stored in localStorage. Production applications should consider more secure session storage mechanisms, such as appropriately configured HttpOnly cookies, to reduce token exposure to client-side scripts.
+
+### AI Usage
+
+ChatGPT assisted with JWT authentication architecture, bcrypt password hashing, Express middleware, user ownership validation, React authentication context, protected routes, login and registration forms, troubleshooting, and testing.
+
+The implementation process, problems encountered, decisions, and learning outcomes are documented in `ai-log/etapa-11.md`.
+
+### Stage 11 Checklist
+
+The Stage 11 checklist, covering requirements S11-R1 through S11-R9, will be completed after the implementation commit is published on GitHub.
+
+
 
 
 ## Status
@@ -786,5 +1006,7 @@ Implementation decisions, testing procedures and troubleshooting are documented 
 - [x] Stage 8: Routing and detail page
 - [x] Stage 9: Own backend with Express
 - [x] Stage 10: MariaDB and full CRUD
+- [x] Stage 11: Authentication with JWT
+- [ ] Stage 12: Docker Compose
 
 

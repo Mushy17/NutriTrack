@@ -4,7 +4,6 @@ import { pool } from "../db.js";
 import { parseId, validateEntry } from "../validation.js";
 
 const router = Router();
-const DEMO_USER_ID = 1;
 
 const SELECT_ENTRY = `
     SELECT
@@ -17,7 +16,7 @@ const SELECT_ENTRY = `
         e.category_id,
         c.name AS category,
         c.name AS category_name,
-        'demo-user' AS user,
+        e.user_id AS user,
         e.created_at
     FROM entries e
     LEFT JOIN categories c ON c.id = e.category_id
@@ -30,10 +29,10 @@ function mapEntry(row) {
     };
 }
 
-async function getEntry(id) {
+async function getEntry(id, userId) {
     const [rows] = await pool.query(
         `${SELECT_ENTRY} WHERE e.id = ? AND e.user_id = ?`,
-        [id, DEMO_USER_ID]
+        [id, userId]
     );
 
     return rows.length > 0 ? mapEntry(rows[0]) : null;
@@ -49,7 +48,7 @@ async function loadEntry(req, res) {
         return null;
     }
 
-    const entry = await getEntry(id);
+    const entry = await getEntry(id, req.user.id);
 
     if (!entry) {
         res.status(404).json({
@@ -89,7 +88,7 @@ router.get("/", async (req, res) => {
         `${SELECT_ENTRY}
          WHERE e.user_id = ?
          ORDER BY e.completed ASC, e.created_at DESC, e.id DESC`,
-        [DEMO_USER_ID]
+        [req.user.id]
     );
 
     res.json(rows.map(mapEntry));
@@ -125,7 +124,7 @@ router.post("/", async (req, res) => {
          (user_id, category_id, name, completed, type, calories, date)
          VALUES (?, ?, ?, ?, ?, ?, ?)`,
         [
-            DEMO_USER_ID,
+            req.user.id,
             categoryId,
             data.name,
             data.completed,
@@ -135,7 +134,7 @@ router.post("/", async (req, res) => {
         ]
     );
 
-    res.status(201).json(await getEntry(result.insertId));
+    res.status(201).json(await getEntry(result.insertId, req.user.id));
 });
 
 router.patch("/:id", async (req, res) => {
@@ -189,11 +188,11 @@ router.patch("/:id", async (req, res) => {
             updated.date,
             updated.category_id,
             entry.id,
-            DEMO_USER_ID
+            req.user.id
         ]
     );
 
-    res.json(await getEntry(entry.id));
+    res.json(await getEntry(entry.id, req.user.id));
 });
 
 router.delete("/:id", async (req, res) => {
@@ -203,7 +202,7 @@ router.delete("/:id", async (req, res) => {
 
     await pool.query(
         "DELETE FROM entries WHERE id = ? AND user_id = ?",
-        [entry.id, DEMO_USER_ID]
+        [entry.id, req.user.id]
     );
 
     res.status(204).end();
