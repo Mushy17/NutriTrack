@@ -1005,6 +1005,112 @@ The implementation process, problems encountered, decisions, and learning outcom
 
 **Validation status:** All Stage 11 authentication, authorization, session persistence, user isolation, lint, build, and backend syntax checks completed successfully.
 
+## Stage 12: Docker Compose
+
+Stage 12 introduces full application containerization using Docker Compose.
+
+NutriTrack now runs as three connected services:
+- **Frontend:** React application built with Vite and served by nginx.
+- **Backend:** Node.js 22 and Express REST API.
+- **Database:** MariaDB 11.4 with persistent storage.
+
+The complete application can be started using a single command.
+
+### Docker Architecture
+
+| Service | Container | Port |
+|---|---|---|
+| Frontend | nutritrack-frontend | 8080 |
+| Backend | nutritrack-backend | 3001 |
+| Database | nutritrack-db | 3306 |
+
+The backend connects to MariaDB through the Docker network using `DB_HOST=db`.
+
+The frontend communicates with the backend through `http://localhost:3001`.
+
+### Docker Configuration
+
+The backend uses `backend/Dockerfile` with Node.js 22 Alpine, production dependencies, and a non-root user.
+
+The frontend uses a multi-stage Dockerfile:
+1. Node.js builds the React application.
+2. nginx serves the generated static files.
+
+The nginx configuration includes `try_files`, allowing React Router pages to load correctly after refreshing the browser.
+
+Docker Compose manages service dependencies, database health checks, environment variables, and persistent storage.
+
+The backend automatically retries the MariaDB connection during startup.
+
+### How to Run
+
+Copy the root environment template:
+
+```bash
+cp .env.example .env
+```
+
+For real use, replace the example database passwords and JWT secret with private values before starting the application.
+
+Build and start all containers:
+
+```bash
+docker compose up --build -d
+```
+
+Application: http://localhost:8080
+
+API: http://localhost:3001
+
+Check the running services:
+
+```bash
+docker compose ps
+```
+
+Stop the application without deleting data:
+
+```bash
+docker compose down
+```
+
+Restart the application:
+
+```bash
+docker compose up -d
+```
+
+### Persistence
+
+MariaDB stores application data in the Docker volume `db_data`.
+
+The volume survives `docker compose down` and container recreation.
+
+Running `docker compose down -v` deletes the database volume and its stored data.
+
+### Validation
+
+The following tests completed successfully:
+
+- All three Docker services start correctly.
+- MariaDB reports a healthy status.
+- The backend connects successfully to MariaDB.
+- The frontend is accessible on port 8080.
+- JWT authentication works through the containerized application.
+- Dashboard data loads correctly.
+- React Router detail pages work after a browser refresh.
+- Newly created entries survive Docker Compose restarts.
+
+### AI Usage
+
+ChatGPT assisted with Dockerfile creation, Docker Compose configuration, nginx routing, environment variables, backend database connection retries, and testing.
+
+The implementation process is documented in `ai-log/etapa-12.md`.
+
+### Stage 12 Checklist
+
+The S12-R1 through S12-R8 checklist will be completed after the Stage 12 implementation commit is published on GitHub.
+
 
 ## Status
 
@@ -1019,6 +1125,7 @@ The implementation process, problems encountered, decisions, and learning outcom
 - [x] Stage 9: Own backend with Express
 - [x] Stage 10: MariaDB and full CRUD
 - [x] Stage 11: Authentication with JWT
-- [ ] Stage 12: Docker Compose
+- [x] Stage 12: Docker Compose
+- [ ] Stage 13: final presentation
 
 
