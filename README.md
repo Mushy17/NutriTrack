@@ -1107,9 +1107,23 @@ ChatGPT assisted with Dockerfile creation, Docker Compose configuration, nginx r
 
 The implementation process is documented in `ai-log/etapa-12.md`.
 
+
 ### Stage 12 Checklist
 
-The S12-R1 through S12-R8 checklist will be completed after the Stage 12 implementation commit is published on GitHub.
+| ID | Requirement | Evidence (exact code lines) | How to check |
+|---|---|---|---|
+| S12-R1 | A clean clone starts all three services using Docker Compose. | [Compose services](https://github.com/Mushy17/NutriTrack/blob/5a89e654d6f027e69d07903bb6eeaa8256015338/docker-compose.yml#L1-L56), [Backend Dockerfile](https://github.com/Mushy17/NutriTrack/blob/5a89e654d6f027e69d07903bb6eeaa8256015338/backend/Dockerfile#L1-L17), [Frontend Dockerfile](https://github.com/Mushy17/NutriTrack/blob/5a89e654d6f027e69d07903bb6eeaa8256015338/frontend/Dockerfile#L1-L23) | Clone the repository, copy .env.example to .env, run docker compose up --build -d, then docker compose ps. |
+| S12-R2 | The application is accessible on port 8080 and JWT authentication works. | [Backend CORS and port](https://github.com/Mushy17/NutriTrack/blob/5a89e654d6f027e69d07903bb6eeaa8256015338/docker-compose.yml#L27-L38), [Frontend API URL and port](https://github.com/Mushy17/NutriTrack/blob/5a89e654d6f027e69d07903bb6eeaa8256015338/docker-compose.yml#L43-L51) | Open http://localhost:8080 and log in using Ana Demo. Verify that the Dashboard loads. |
+| S12-R3 | Refreshing a React Router detail page does not return nginx 404. | [nginx SPA fallback](https://github.com/Mushy17/NutriTrack/blob/5a89e654d6f027e69d07903bb6eeaa8256015338/frontend/nginx.conf#L6-L9) | Open http://localhost:8080/entries/1 while authenticated and refresh the browser. |
+| S12-R4 | Database records survive Docker Compose shutdown and restart. | [MariaDB persistent volume](https://github.com/Mushy17/NutriTrack/blob/5a89e654d6f027e69d07903bb6eeaa8256015338/docker-compose.yml#L13-L15), [Named volume declaration](https://github.com/Mushy17/NutriTrack/blob/5a89e654d6f027e69d07903bb6eeaa8256015338/docker-compose.yml#L55-L56) | Create an entry, run docker compose down and docker compose up -d, then verify that the entry still exists. |
+| S12-R5 | .env.example is committed, while private .env files are excluded from Git. | [Environment example](https://github.com/Mushy17/NutriTrack/blob/5a89e654d6f027e69d07903bb6eeaa8256015338/.env.example#L1-L11), [Git ignore rules](https://github.com/Mushy17/NutriTrack/blob/5a89e654d6f027e69d07903bb6eeaa8256015338/.gitignore#L4-L8) | Verify that .env.example is available in the repository and git ls-files does not list private .env files. |
+| S12-R6 | Both backend and frontend package-lock.json files are committed. | [Backend lockfile](https://github.com/Mushy17/NutriTrack/blob/5a89e654d6f027e69d07903bb6eeaa8256015338/backend/package-lock.json#L1-L10), [Frontend lockfile](https://github.com/Mushy17/NutriTrack/blob/5a89e654d6f027e69d07903bb6eeaa8256015338/frontend/package-lock.json#L1-L10), [Backend npm ci](https://github.com/Mushy17/NutriTrack/blob/5a89e654d6f027e69d07903bb6eeaa8256015338/backend/Dockerfile#L7-L9), [Frontend npm ci](https://github.com/Mushy17/NutriTrack/blob/5a89e654d6f027e69d07903bb6eeaa8256015338/frontend/Dockerfile#L5-L7) | Verify that both lockfiles exist on GitHub and that Docker builds install dependencies successfully. |
+| S12-R7 | README documents Stage 12 and the AI usage log is completed. | [README Stage 12](https://github.com/Mushy17/NutriTrack/blob/5a89e654d6f027e69d07903bb6eeaa8256015338/README.md), [AI usage log](https://github.com/Mushy17/NutriTrack/blob/5a89e654d6f027e69d07903bb6eeaa8256015338/ai-log/etapa-12.md#L1-L20) | Review the Docker documentation, setup instructions, testing results, AI conversations, and learning outcomes. |
+| S12-R8 | The Stage 12 implementation was committed and pushed to GitHub. | [Stage 12 implementation commit](https://github.com/Mushy17/NutriTrack/commit/5a89e654d6f027e69d07903bb6eeaa8256015338) | Open the commit and inspect the Dockerfiles, Docker Compose configuration, nginx configuration, README, and AI log. |
+
+**Stage 12 implementation commit:** `5a89e654d6f027e69d07903bb6eeaa8256015338`
+
+**Validation:** Docker Compose startup, authentication, React Router refresh, and database persistence tested successfully. Clean-clone startup and authentication also verified.
 
 
 ## Status
